@@ -6,7 +6,16 @@ module top #(
     parameter RESET_PC = 32'h0000
 )(
     input logic clk,
-    input logic reset_n
+    input logic reset_n,
+
+    // Debug outputs: copies of existing internal signals.
+    output logic [31:0] dbg_pc,           // IF: current PC
+    output logic        dbg_rf_wr_en,     // WB: register file write enable
+    output logic [4:0]  dbg_rf_wr_addr,   // WB: destination register
+    output logic [31:0] dbg_rf_wr_data,   // WB: data written to register
+    output logic        dbg_dmem_wr_en,   // MEM: store happening this cycle
+    output logic [31:0] dbg_dmem_addr,    // MEM: data memory byte address
+    output logic [31:0] dbg_dmem_wr_data  // MEM: store data
 );
 
     // IF: Instruction Fetch
@@ -399,5 +408,14 @@ module top #(
         .rf_wr_data_sel_out(memwb_rf_wr_data_sel),
         .rf_wr_en_out(memwb_rf_wr_en)
     );
+
+    // Debug output assignments
+    assign dbg_pc           = pc;
+    assign dbg_rf_wr_en     = wb_rf_wr_en;
+    assign dbg_rf_wr_addr   = memwb_rd_addr;
+    assign dbg_rf_wr_data   = wb_wr_data;
+    assign dbg_dmem_wr_en   = dmem_req && exmem_dmem_wr_en; // same condition data_memory uses to write
+    assign dbg_dmem_addr    = exmem_alu_res;
+    assign dbg_dmem_wr_data = exmem_rs2_data;
 
 endmodule
