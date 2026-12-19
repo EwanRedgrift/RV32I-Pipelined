@@ -148,6 +148,26 @@ Each test program was run on the board at 90 MHz and captured with the ILA. Ever
 | Fibonacci | `0, 1, 1, 2, 3, 5, 8, 13, 21, 34` | 1,015 / 1,015 |
 | Max value | `42` at address 24 | 1,015 / 1,015 |
 
+### Performance (CPI)
+
+Cycles per instruction (CPI) for each test program, counted from the first instruction fetch after reset until the halting `jal x0, 0` reaches write-back.
+
+| Program | Instructions | Cycles | CPI | Load-use stalls | Branches/jumps taken |
+|---|---:|---:|---:|---:|---:|
+| Bubble sort | 102 | 144 | 1.41 | 6 | 17 |
+| Fibonacci | 90 | 112 | 1.24 | 0 | 10 |
+| Max value | 60 | 91 | 1.52 | 5 | 12 |
+
+An ideal five-stage pipeline approaches a CPI of 1. Every extra cycle here comes from one of three places:
+
+```
+Cycles = Instructions + 4 (pipeline fill) + Load-use stalls + 2 × (Branches/jumps taken − 1)
+```
+
+The `− 1` is the halting jump: the program counts as finished when it writes back, so its own flush isn't included. Fibonacci has the lowest CPI because it never loads from memory, so it has no stalls. Max value has the highest because its loop is short and every pass has both a load-use stall (`lw` straight into `blt`) and at least one taken jump.
+
+The cycle counts match the ILA captures in [`docs/data/`](docs/data/): in each one, the halting jump writes back exactly that many cycles after the first fetch.
+
 ### Reading the ILA captures
 
 The ILA records the CPU's debug outputs once per clock cycle, directly from the FPGA. The x-axis is the sample number (one sample per 90 MHz clock cycle), and the trigger fires when SW0 releases reset. Each capture shows:
